@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JINGYI的训练日常</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto; margin:0; background:#f5f5f5; }
+header { background:#111; color:#fff; padding:12px; text-align:center; font-size:18px; }
+.calendar { display:grid; grid-template-columns: repeat(7,1fr); gap:4px; padding:8px; }
+.day { background:#fff; border-radius:8px; padding:6px; font-size:12px; cursor:pointer; }
+.day.done { background:#d9fbe3; }
+.day.today { border:2px solid #111; }
+.panel { padding:12px; background:#fff; margin:8px; border-radius:10px; }
+label { display:block; margin:6px 0; }
+select, textarea, input[type=number] { width:100%; padding:6px; font-size:14px; }
+button { width:100%; padding:10px; font-size:15px; margin-top:10px; }
+fieldset { margin:10px 0; border:1px solid #ccc; padding:6px; border-radius:6px; }
+legend { font-weight:bold; }
+</style>
+</head>
+<body>
+<header>JINGYI的训练日常</header>
+
+<div id="calendar" class="calendar"></div>
+
+<div class="panel" id="detail" style="display:none">
+<h3 id="dateTitle"></h3>
+
+<fieldset>
+<legend>跑步训练（10km进阶）</legend>
+<label><input type="checkbox" data-k="runWarmUp"> 热身慢跑 10-15 分钟</label>
+<label><input type="checkbox" data-k="runInterval"> 间歇训练（冲刺 + 恢复慢跑）</label>
+<label><input type="checkbox" data-k="runLong"> 长距离慢跑</label>
+<label><input type="checkbox" data-k="runStretch"> 放松拉伸 / 下肢恢复</label>
+</fieldset>
+
+<fieldset>
+<legend>肩峰康复训练</legend>
+<label><input type="checkbox" data-k="facePull"> 弹力带 Face Pull 3×15</label>
+<label><input type="checkbox" data-k="ytw"> Y-T-W 俯身或靠墙 2×12</label>
+<label><input type="checkbox" data-k="reverseFly"> 俯身哑铃反向飞鸟 3×12</label>
+<label><input type="checkbox" data-k="shoulderStretch"> 肩后侧拉伸 / 热身</label>
+</fieldset>
+
+<fieldset>
+<legend>攀岩训练</legend>
+<label><input type="checkbox" data-k="climb"> 攀岩</label>
+<label>岩馆<select data-k="gym">
+<option></option>
+<option>Benchmark 1</option>
+<option>Benchmark 2</option>
+<option>香蕉1</option>
+<option>香蕉2</option>
+<option>香蕉3</option>
+<option>No Moss</option>
+<option>1778</option>
+<option>粉抱</option>
+<option>尽峰</option>
+</select></label>
+<label>攀岩类型<select data-k="gradeType">
+<option></option><option>抱石</option><option>难度</option><option>板壁</option>
+</select></label>
+<label>最高V<select data-k="grade">
+<option></option><option>V0</option><option>V1</option><option>V2</option><option>V3</option><option>V4</option>
+<option>V5</option><option>V6</option><option>V7</option><option>V8</option>
+</select></label>
+<label>完成条数<select data-k="count">
+<option></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option>
+</select></label>
+</fieldset>
+
+<label>体重（kg）<input type="number" step="0.1" data-k="weight"></label>
+<label>早餐<select data-k="breakfast"><option></option><option>燕麦</option><option>茶叶蛋</option></select></label>
+<label>午餐<select data-k="lunch"><option></option><option>三杯鸡</option><option>鸡胸肉三明治</option></select></label>
+<label>晚餐<select data-k="dinner"><option></option><option>麦当劳双吉</option><option>鸡胸肉</option></select></label>
+<label>咖啡/饮料/水果<textarea data-k="drink"></textarea></label>
+<label>心情<select data-k="mood"><option></option><option>很好</option><option>正常</option><option>低落</option></select></label>
+<label>执行度<select data-k="score"><option></option><option>⭐</option><option>⭐⭐</option><option>⭐⭐⭐</option><option>⭐⭐⭐⭐</option><option>⭐⭐⭐⭐⭐</option></select></label>
+<label>每日总结<textarea data-k="note"></textarea></label>
+<button onclick="saveDay()">保存</button>
+</div>
+
+<div class="panel"><button onclick="exportCSV()">📤 一键导出 CSV</button></div>
+
+<script>
+const cal = document.getElementById('calendar');
+const detail = document.getElementById('detail');
+const today = new Date();
+let currentKey = '';
+
+function buildCalendar(){
+  cal.innerHTML='';
+  const y=today.getFullYear(), m=today.getMonth();
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++) cal.appendChild(document.createElement('div'));
+  for(let d=1;d<=days;d++){
+    const date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const div=document.createElement('div');
+    div.className='day';
+    if(date===format(today)) div.classList.add('today');
+    if(localStorage.getItem('jingyi_'+date)) div.classList.add('done');
+    div.textContent=d;
+    div.onclick=()=>openDay(date);
+    cal.appendChild(div);
+  }
+}
+
+function openDay(date){
+  currentKey='jingyi_'+date;
+  document.getElementById('dateTitle').innerText=date;
+  detail.style.display='block';
+  const data=JSON.parse(localStorage.getItem(currentKey)||'{}');
+  detail.querySelectorAll('[data-k]').forEach(el=>{
+    if(el.type==='checkbox') el.checked=!!data[el.dataset.k];
+    else el.value=data[el.dataset.k]||'';
+  });
+}
+
+function saveDay(){
+  const data={};
+  detail.querySelectorAll('[data-k]').forEach(el=>{
+    data[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;
+  });
+  localStorage.setItem(currentKey,JSON.stringify(data));
+  buildCalendar();
+  alert('已保存');
+}
+
+function exportCSV(){
+  const rows=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(!k.startsWith('jingyi_')) continue;
+    const r=JSON.parse(localStorage.getItem(k));
+    rows.push({date:k.replace('jingyi_',''),...r});
+  }
+  if(!rows.length){alert('暂无数据');return;}
+  const h=Object.keys(rows[0]);
+  const csv=[h.join(',')].concat(rows.map(r=>h.map(x=>`"${(r[x]||'').toString().replace(/"/g,'""')}"`).join(','))).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='jingyi_training.csv';
+  a.click();
+}
+
+function format(d){return d.toISOString().slice(0,10);}
+buildCalendar();
+</script>
+</body>
+</html>
